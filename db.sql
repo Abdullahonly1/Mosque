@@ -1,0 +1,74 @@
+drop database mosque_community;
+
+CREATE DATABASE IF NOT EXISTS mosque_community CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE mosque_community;
+
+CREATE TABLE users (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(50) UNIQUE NOT NULL,
+  email VARCHAR(100) UNIQUE NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  role ENUM('USER', 'HOST') NOT NULL DEFAULT 'USER',
+  area VARCHAR(100) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE mosques (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  area VARCHAR(100) NOT NULL,
+  description TEXT,
+  host_id BIGINT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (host_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+
+
+CREATE TABLE follows (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  mosque_id BIGINT NOT NULL,
+  followed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY unique_follow (user_id, mosque_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (mosque_id) REFERENCES mosques(id) ON DELETE CASCADE
+);
+
+CREATE TABLE posts (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  mosque_id BIGINT NOT NULL,
+  post_type ENUM('ANNOUNCEMENT','PRAYER_TIME','FASTING_TIME','ZAKAT','QURBANI') NOT NULL,
+  title VARCHAR(200),
+  content JSON,
+  image_url VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (mosque_id) REFERENCES mosques(id) ON DELETE CASCADE
+);
+
+CREATE TABLE notifications (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  mosque_id BIGINT,
+  message TEXT NOT NULL,
+  is_read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+
+CREATE TABLE messages (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sender_id BIGINT NOT NULL,
+    receiver_id BIGINT,
+    mosque_id BIGINT,
+    content TEXT NOT NULL,
+    sent_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    is_read BOOLEAN DEFAULT FALSE,
+    message_type VARCHAR(20) NOT NULL,
+    FOREIGN KEY (sender_id) REFERENCES users(id),
+    FOREIGN KEY (receiver_id) REFERENCES users(id),
+    FOREIGN KEY (mosque_id) REFERENCES mosques(id)
+);
+
+ALTER TABLE posts MODIFY COLUMN content TEXT NOT NULL;
